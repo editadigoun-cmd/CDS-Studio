@@ -45,7 +45,7 @@ function drawPuppet(ctx,c,x,y,scale=1,pose="idle",t=0,flip=false){
 }
 export function drawScene(canvas,project,scene,seconds=0){
   const ctx=canvas.getContext("2d");const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
-  background(ctx,scene.background||"village",w,h,seconds);
+  if(scene._backgroundImage){const img=scene._backgroundImage;const scale=Math.max(w/img.width,h/img.height);const iw=img.width*scale,ih=img.height*scale;ctx.drawImage(img,(w-iw)/2,(h-ih)/2,iw,ih);}else{background(ctx,scene.background||"village",w,h,seconds);}
   const p=clamp(seconds/Math.max(.1,scene.duration),0,1);
   const c=project.characters.find(x=>x.id===scene.characterId)||project.characters[0];
   if(c){const x=lerp(scene.startX??.5,scene.endX??scene.startX??.5,p)*w;drawPuppet(ctx,c,x,h*.83,1.12,scene.motion||"idle",seconds);}
