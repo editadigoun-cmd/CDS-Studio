@@ -120,6 +120,9 @@ $("#startRender").onclick=async()=>{const btn=$("#startRender");btn.disabled=tru
 window.addEventListener("cds:saved",()=>scheduleCloudSync());
 window.addEventListener("cds:cloud-status",e=>{const el=$("#cloudStatus");if(!el)return;el.textContent=e.detail.status==="saved"?"● Cloud synchronisé":"● Synchronisation à vérifier";});
 const account=await ensureAccount();
-if(account){try{await restoreCloudProjects();}catch(e){console.error("Cloud restore:",e);}}
-renderShell();renderPage();
+if(!account){/* L’écran de connexion est déjà affiché. */}
+else{
+ try{await restoreCloudProjects();}catch(e){console.error("Cloud restore:",e);}
+ renderShell();renderPage();
+}
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("/sw.js").catch(()=>{});
