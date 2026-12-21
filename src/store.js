@@ -28,7 +28,7 @@ export function createProject(title, style="african"){
 export function setActiveProject(id){ if(state.projects.some(p=>p.id===id)){state.activeProjectId=id;save();} }
 export function addScene(){
   const p=activeProject(); const n=p.scenes.length+1;
-  const s={id:crypto.randomUUID(),title:"Scène "+String(n).padStart(2,"0"),duration:8,background:"village",dialogue:"",voice:"ff_siwis",characterId:p.characters[0]?.id||null,motion:"idle",startX:.5,endX:.5,audioId:null};
+  const s={id:crypto.randomUUID(),title:"Scène "+String(n).padStart(2,"0"),duration:8,background:"village",dialogue:"",voice:"ff_siwis",characterId:p.characters[0]?.id||null,character2Id:null,motion:"idle",startX:.5,endX:.5,audioId:null};
   p.scenes.push(s); save(); return s;
 }
 export function addCharacter(name){
