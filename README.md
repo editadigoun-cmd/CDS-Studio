@@ -1,13 +1,31 @@
 # CDS Studio
 
-Studio web de préparation de dessins animés 2D (univers africain et anime japonais).
+CDS Studio est un atelier web de création de dessins animés 2D, pensé pour la production scène par scène et les épisodes longs.
 
-## État actuel
+## Fonctionnalités disponibles
 
-- Interface web interactive initiale dans `index.html`.
-- Navigation, projets de démonstration, bibliothèque de personnages vectoriels, éditeur de scènes, aperçu animé et test de synthèse vocale du navigateur.
-- Schéma D1 initial et API Worker pour santé, projets et mise en file des rendus.
-- Le rendu MP4 cloud réel, l'authentification sécurisée, le moteur vocal neuronal et le rigging professionnel ne sont pas encore implémentés. L'interface les signale explicitement comme éléments à connecter.
+- Interface responsive pour ordinateur, Chromebook et mobile Android.
+- Projets multiples avec sauvegarde automatique dans le navigateur.
+- Import/export d'un projet complet au format `.cds.json`, médias compris (pistes audio et images de décor).
+- Bibliothèque de personnages : création, couleurs de peau, cheveux, vêtements, accessoires/couleurs et échelle.
+- Éditeur de scènes avec durée configurable jusqu'à 60 minutes par scène, décors intégrés ou image personnelle, dialogues, narration, personnage principal et secondaire.
+- Prévisualisation animée 2D : déplacement, marche, parole, clignement des yeux.
+- Studio vocal Kokoro-82M exécuté localement dans le navigateur après téléchargement du modèle.
+- Import de pistes audio WAV/MP3 et génération de narration par scène.
+- Export d'un épisode complet en WebM; conversion MP4 locale possible avec FFmpeg WebAssembly.
+- PWA installable et cache de l'interface.
+
+## Hébergement
+
+Le projet est relié à Cloudflare Pages :
+
+- URL : https://cds-studio.pages.dev
+- Dépôt : https://github.com/editadigoun-cmd/CDS-Studio
+- Branche de production : `main`
+- Build : `npm install && npm run build`
+- Répertoire de sortie : `dist`
+
+Le site statique est hébergé sur Cloudflare Pages. Aucune API vidéo payante n'est nécessaire : la génération vocale et le rendu vidéo s'exécutent dans le navigateur.
 
 ## Démarrage local
 
@@ -16,33 +34,27 @@ npm install
 npm run dev
 ```
 
-## Vérification de production
+Puis ouvrir l'URL locale affichée par Vite.
 
-```bash
-npm run build
-```
+## Export vidéo
 
-## Cloudflare
+Le rendu est effectué dans l'onglet du navigateur à partir du canevas 2D et des pistes audio associées aux scènes. WebM est le format recommandé. L'export MP4 charge FFmpeg WebAssembly au premier usage.
 
-1. Créer la base D1 `cds-studio`.
-2. Exécuter `wrangler d1 execute cds-studio --remote --file=./schema.sql`.
-3. Créer le bucket R2 `cds-studio-assets`.
-4. Créer les queues `cds-render-jobs` et `cds-render-dead-letter`.
-5. Remplacer `database_id` dans `wrangler.toml`.
-6. Déployer le Worker avec `npm run deploy:worker`.
+Les épisodes de plus de 20 minutes sont pris en charge par la chronologie et le rendu séquentiel, mais la durée réelle de traitement dépend de la mémoire, du processeur, de la batterie et du navigateur. Pour les gros épisodes, utiliser un ordinateur et garder l'onglet ouvert jusqu'à la fin.
 
-Ne pas activer de ressources payantes sans validation explicite du budget. Le prototype doit rester testable localement gratuitement.
+## Stockage et confidentialité
 
-## Architecture cible
+Les projets et leurs références sont enregistrés localement sur l'appareil (localStorage + IndexedDB). Les fichiers audio et images ne sont pas téléversés automatiquement vers un serveur. Utiliser l'export `.cds.json` pour transférer ou sauvegarder un projet sur un autre appareil.
 
-- UI : Vite + TypeScript (migration progressive de l'interface autonome).
-- API : Cloudflare Workers.
-- Données : D1.
-- Assets : R2.
-- Orchestration : Queues.
-- Rendu : worker conteneurisé séparé, à activer après benchmark et vérification des tarifs.
-- Audio : Kokoro/Piper en worker séparé, après validation des licences et ressources.
+La synchronisation de compte multi-appareils et une bibliothèque cloud partagée ne sont pas encore activées. Les fichiers `schema.sql`, `src/worker.ts` et `wrangler.toml` sont un squelette de backend non connecté à l'application web actuelle.
 
-## Sécurité
+## Limites connues de cette version
 
-L'API actuelle est un squelette de développement. Les routes projet nécessitent encore authentification et autorisation avant toute exposition publique. Ne pas utiliser ce Worker en production avec des données réelles avant cette étape.
+- Le moteur 2D actuel utilise des personnages vectoriels articulés et des mouvements de base; ce n'est pas encore un outil de rigging professionnel de type Toon Boom.
+- Les voix Kokoro sont générées localement; le premier chargement nécessite une connexion pour télécharger le modèle et ses poids.
+- Le rendu MP4 dépend de la mémoire disponible et peut être lent sur un téléphone.
+- L'éditeur n'est pas encore un outil collaboratif et ne synchronise pas automatiquement les projets entre appareils.
+
+## Vérification
+
+Le workflow GitHub Actions `CDS Studio CI` lance le build Vite et le contrôle TypeScript sur chaque push vers `main`.
