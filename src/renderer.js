@@ -46,8 +46,11 @@ function drawPuppet(ctx,c,x,y,scale=1,pose="idle",t=0,flip=false){
 export function drawScene(canvas,project,scene,seconds=0){
   const ctx=canvas.getContext("2d");const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
   background(ctx,scene.background||"village",w,h,seconds);
+  const p=clamp(seconds/Math.max(.1,scene.duration),0,1);
   const c=project.characters.find(x=>x.id===scene.characterId)||project.characters[0];
-  if(c){const p=clamp(seconds/Math.max(.1,scene.duration),0,1);const x=lerp(scene.startX??.5,scene.endX??scene.startX??.5,p)*w;drawPuppet(ctx,c,x,h*.83,1.12,scene.motion||"idle",seconds);}
+  if(c){const x=lerp(scene.startX??.5,scene.endX??scene.startX??.5,p)*w;drawPuppet(ctx,c,x,h*.83,1.12,scene.motion||"idle",seconds);}
+  const c2=scene.character2Id&&project.characters.find(x=>x.id===scene.character2Id);
+  if(c2&&c2.id!==c?.id){const x=(scene.character2X??.28)*w;drawPuppet(ctx,c2,x,h*.83,1.05,"idle",seconds,true);}
   if(scene.caption!==false&&scene.dialogue){ctx.fillStyle="rgba(8,15,20,.72)";rounded(ctx,45,h-104,w-90,70,15,"rgba(8,15,20,.72)");ctx.fillStyle="#fff";ctx.font="600 24px system-ui";ctx.textAlign="center";wrapText(ctx,scene.dialogue,w/2,h-62,w-140,30);}
 }
 function wrapText(ctx,text,x,y,maxWidth,lineHeight){const words=String(text).split(/\s+/);let line="",lines=[];for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);const visible=lines.slice(-2);visible.forEach((v,i)=>ctx.fillText(v,x,y+(i-(visible.length-1)/2)*lineHeight));}
