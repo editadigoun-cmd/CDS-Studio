@@ -9,11 +9,11 @@ APP_ENV = "production"
 [[d1_databases]]
 binding = "DB"
 database_name = "cds-studio"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "0215d239-f308-4590-a393-3b5bdded6868"
 
 [[r2_buckets]]
 binding = "ASSETS"
-bucket_name = "cds-studio-assets"
+bucket_name = "cds-studio-media"
 
 [[queues.producers]]
 binding = "RENDER_QUEUE"
