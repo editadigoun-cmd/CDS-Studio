@@ -11,7 +11,10 @@ export async function renderEpisode(project,{onProgress=()=>{},format="webm",fps
   const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
   const stopped=new Promise((resolve,reject)=>{recorder.onstop=()=>resolve();recorder.onerror=e=>reject(e.error||new Error("Erreur pendant le rendu vidéo."));});
   const audioBuffers=new Map();
-  for(const s of project.scenes){if(s.audioId){const blob=await getAsset(s.audioId);if(blob){const ab=await blob.arrayBuffer();audioBuffers.set(s.id,await audioCtx.decodeAudioData(ab));}}}
+  for(const s of project.scenes){
+    if(s.backgroundImageId){const imageBlob=await getAsset(s.backgroundImageId);if(imageBlob){const image=new Image();image.src=URL.createObjectURL(imageBlob);await image.decode();s._backgroundImage=image;}}
+    if(s.audioId){const blob=await getAsset(s.audioId);if(blob){const ab=await blob.arrayBuffer();audioBuffers.set(s.id,await audioCtx.decodeAudioData(ab));}}
+  }
   recorder.start(1000);let elapsed=0;const total=project.scenes.reduce((n,s)=>n+Math.max(1,+s.duration||1),0);
   for(let i=0;i<project.scenes.length;i++){
     const scene=project.scenes[i],duration=Math.max(1,+scene.duration||1),audio=audioBuffers.get(scene.id);
