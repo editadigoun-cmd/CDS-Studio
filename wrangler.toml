@@ -1,0 +1,30 @@
+name = "cds-studio-api"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+APP_ENV = "production"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cds-studio"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "cds-studio-assets"
+
+[[queues.producers]]
+binding = "RENDER_QUEUE"
+queue = "cds-render-jobs"
+
+[[queues.consumers]]
+queue = "cds-render-jobs"
+max_batch_size = 1
+max_batch_timeout = 5
+max_retries = 3
+dead_letter_queue = "cds-render-dead-letter"
+
+# Cloudflare Containers / render service is intentionally a separate deployment
+# and must be enabled only after checking account availability and costs.
