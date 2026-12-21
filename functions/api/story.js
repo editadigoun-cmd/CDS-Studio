@@ -1,6 +1,6 @@
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 async function sessionUser(request,env){
- const cookie=request.headers.get("cookie")||"",token=cookie.match(/(?:^|;\\s*)cds_session=([^;]+)/)?.[1];
+ const cookie=request.headers.get("cookie")||"",token=cookie.match(/(?:^|;\s*)cds_session=([^;]+)/)?.[1];
  if(!token)return null;
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(decodeURIComponent(token)));
  const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
