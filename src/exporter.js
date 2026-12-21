@@ -35,9 +35,9 @@ export async function renderEpisode(project,{onProgress=()=>{},format="webm",fps
 }
 async function convertToMp4(blob,onProgress){
   onProgress({percent:99,label:"Conversion MP4 — chargement du moteur"});
-  const [{FFmpeg},{fetchFile}]=await Promise.all([import("@ffmpeg/ffmpeg"),import("@ffmpeg/util")]);
+  const [{FFmpeg},{fetchFile,toBlobURL}]=await Promise.all([import("@ffmpeg/ffmpeg"),import("@ffmpeg/util")]);
   const ffmpeg=new FFmpeg();const base="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm";
-  await ffmpeg.load({coreURL:base+"/ffmpeg-core.js",wasmURL:base+"/ffmpeg-core.wasm"});
+  await ffmpeg.load({coreURL:await toBlobURL(base+"/ffmpeg-core.js","text/javascript"),wasmURL:await toBlobURL(base+"/ffmpeg-core.wasm","application/wasm")});
   await ffmpeg.writeFile("input.webm",await fetchFile(blob));
   await ffmpeg.exec(["-i","input.webm","-c:v","libx264","-preset","ultrafast","-crf","24","-c:a","aac","-b:a","128k","-movflags","+faststart","output.mp4"]);
   const data=await ffmpeg.readFile("output.mp4");await ffmpeg.terminate();return new Blob([data],{type:"video/mp4"});
