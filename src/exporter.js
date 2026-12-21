@@ -5,7 +5,7 @@ export async function renderEpisode(project,{onProgress=()=>{},format="webm",fps
   if(!project.scenes.length)throw new Error("Ajoute au moins une scène avant l'export.");
   if(!("MediaRecorder" in window))throw new Error("L'enregistrement vidéo n'est pas pris en charge par ce navigateur.");
   const canvas=document.createElement("canvas");canvas.width=project.width||1280;canvas.height=project.height||720;
-  const ctx=canvas.getContext("2d");const stream=canvas.captureStream(fps);const audioCtx=new AudioContext();const destination=audioCtx.createMediaStreamDestination();stream.addTrack(destination.stream.getAudioTracks()[0]);
+  const ctx=canvas.getContext("2d");const stream=canvas.captureStream(fps);const audioCtx=new AudioContext();await audioCtx.resume();const destination=audioCtx.createMediaStreamDestination();stream.addTrack(destination.stream.getAudioTracks()[0]);
   const mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||"";
   const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000,audioBitsPerSecond:128000});
   const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
