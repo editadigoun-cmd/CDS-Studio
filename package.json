@@ -1,7 +1,7 @@
 {
   "name": "cds-studio",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -9,6 +9,11 @@
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "deploy:worker": "wrangler deploy"
+  },
+  "dependencies": {
+    "@ffmpeg/ffmpeg": "^0.12.15",
+    "@ffmpeg/util": "^0.12.2",
+    "kokoro-js": "^1.2.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20261201.0",
