@@ -27,9 +27,9 @@ function renderShell(){app.innerHTML=`
 <div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><h2 id="modalTitle">Nouveau projet</h2><button class="ghost small" id="closeModal">✕</button></div><div id="modalBody"></div></div></div>`;
 document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.nav)));
 $("#menu").onclick=()=>$("#sidebar").classList.toggle("open");
-$("#exportProject").onclick=()=>{const blob=exportProject();downloadBlob(blob,(project().title||"cds-projet").replace(/[^a-z0-9-_]/gi,"-")+".cds.json");};
+$("#exportProject").onclick=async()=>{try{const blob=await exportProject();downloadBlob(blob,(project().title||"cds-projet").replace(/[^a-z0-9-_]/gi,"-")+".cds.json");toast("Sauvegarde complète exportée.");}catch(e){toast("Export impossible : "+e.message);}};
 $("#importProject").onclick=()=>$("#projectFile").click();
-$("#projectFile").onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{importProject(JSON.parse(await f.text()));sceneId=null;renderPage();toast("Projet importé avec succès.");}catch(err){toast(err.message);}e.target.value="";};
+$("#projectFile").onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{await importProject(JSON.parse(await f.text()));sceneId=null;renderPage();toast("Projet et médias importés avec succès.");}catch(err){toast(err.message);}e.target.value="";};
 $("#closeModal").onclick=closeModal;$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal();});
 }
 function openModal(title,html,onSubmit){$("#modalTitle").textContent=title;$("#modalBody").innerHTML=html;$("#modal").classList.add("open");$("#modalBody form")?.addEventListener("submit",e=>{e.preventDefault();onSubmit(new FormData(e.currentTarget));});}
