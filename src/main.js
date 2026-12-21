@@ -1,4 +1,5 @@
 import "./styles.css";
+import {mountStory} from "./story.js";
 import {ensureAccount} from "./auth.js";
 import {restoreCloudProjects,scheduleCloudSync,syncActiveProject} from "./cloud.js";
 import {getState,activeProject,save,update,createProject,setActiveProject,addScene,addCharacter,exportProject,importProject} from "./store.js";
@@ -10,8 +11,8 @@ import {renderEpisode,downloadBlob} from "./exporter.js";
 const $=s=>document.querySelector(s), app=$("#app");
 let page="home", sceneId=null, playing=false, raf=0, lastTime=0, voiceUrl=null, previewAudio=null, previewAudioUrl=null;
 const state=getState();
-const icons={home:"⌂",projects:"▣",characters:"♙",editor:"◫",voices:"♫",render:"▶"};
-const pageNames={home:"Vue d'ensemble",projects:"Mes projets",characters:"Personnages",editor:"Éditeur de scènes",voices:"Studio vocal",render:"Export vidéo"};
+const icons={home:"⌂",projects:"▣",story:"✦",characters:"♙",editor:"◫",voices:"♫",render:"▶"};
+const pageNames={home:"Vue d'ensemble",projects:"Mes projets",story:"Création IA",characters:"Personnages",editor:"Éditeur de scènes",voices:"Studio vocal",render:"Export vidéo"};
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(msg){const el=$("#toast");el.textContent=msg;el.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display="none",3200);}
 function project(){return activeProject();}
@@ -24,7 +25,7 @@ function renderShell(){app.innerHTML=`
 <div class="sidebar-foot">STUDIO DE CRÉATION<br>Espace personnel sécurisé<br>Vos projets sont synchronisés dans le cloud.</div></aside>
 <main class="workspace"><header class="topbar"><div class="row"><button class="mobile-menu" id="menu">☰</button><span class="crumb">Espace de travail / <strong id="crumb">${pageNames[page]}</strong></span></div><div class="top-actions"><span class="status" id="cloudStatus">● Cloud connecté</span><button class="small ghost" id="logoutBtn">Déconnexion</button><button class="small ghost" id="exportProject">Exporter projet</button><button class="small ghost" id="cloudSync">☁ Sauvegarde cloud</button><button class="small ghost" id="importProject">Importer</button><input id="projectFile" type="file" accept=".json,application/json" hidden></div></header>
 <div class="content">
-<section class="page ${page==="home"?"active":""}" id="page-home"></section><section class="page" id="page-projects"></section><section class="page" id="page-characters"></section><section class="page" id="page-editor"></section><section class="page" id="page-voices"></section><section class="page" id="page-render"></section>
+<section class="page ${page==="home"?"active":""}" id="page-home"></section><section class="page" id="page-projects"></section><section class="page" id="page-story"></section><section class="page" id="page-characters"></section><section class="page" id="page-editor"></section><section class="page" id="page-voices"></section><section class="page" id="page-render"></section>
 </div></main></div><div class="toast" id="toast"></div>
 <div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><h2 id="modalTitle">Nouveau projet</h2><button class="ghost small" id="closeModal">✕</button></div><div id="modalBody"></div></div></div>`;
 document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.nav)));
@@ -38,13 +39,13 @@ $("#closeModal").onclick=closeModal;$("#modal").addEventListener("click",e=>{if(
 }
 function openModal(title,html,onSubmit){$("#modalTitle").textContent=title;$("#modalBody").innerHTML=html;$("#modal").classList.add("open");if(onSubmit)$("#modalBody form")?.addEventListener("submit",e=>{e.preventDefault();onSubmit(new FormData(e.currentTarget));});}
 function closeModal(){$("#modal").classList.remove("open");}
-function renderPage(){renderHome();renderProjects();renderCharacters();renderEditor();renderVoices();renderRender();}
+function renderPage(){renderHome();renderProjects();mountStory($("#page-story"),navigate);renderCharacters();renderEditor();renderVoices();renderRender();}
 function renderHome(){const p=project();$("#page-home").innerHTML=`
-<div class="page-head"><div><div class="eyebrow">Votre espace de création</div><h1>Donnez vie à vos histoires.</h1><p>De l'idée au dessin animé : personnages, scènes, voix et export vidéo.</p></div><div class="actions"><button class="primary" id="newProject">＋ Nouveau projet</button><button id="openEditor">Ouvrir le studio →</button></div></div>
+<div class="page-head"><div><div class="eyebrow">Votre espace de création</div><h1>Donnez vie à vos histoires.</h1><p>De l'idée au dessin animé : personnages, scènes, voix et export vidéo.</p></div><div class="actions"><button class="primary" id="newProject">＋ Nouveau projet</button><button id="openStory">✦ Créer avec l’IA</button><button id="openEditor">Ouvrir le studio →</button></div></div>
 <div class="grid"><div class="card"><span class="muted tiny">Projets</span><div class="metric">${state.projects.length}</div></div><div class="card"><span class="muted tiny">Personnages</span><div class="metric">${p.characters.length}</div></div><div class="card"><span class="muted tiny">Scènes de ce projet</span><div class="metric">${p.scenes.length}</div></div>
 <div class="card wide"><div class="row between"><h2>Projet en cours</h2><span class="tag">Synchronisé dans votre espace cloud</span></div><div class="project-row"><div class="cover">🎬</div><div><strong>${safe(p.title)}</strong><small>${safe(p.description||"Votre prochaine histoire commence ici.")} · ${p.scenes.reduce((a,s)=>a+(+s.duration||0),0)} secondes de scènes</small></div><button class="small" id="continueProject">Continuer</button></div><h3 style="margin-top:18px">Scènes récentes</h3>${p.scenes.slice(0,4).map((s,i)=>`<div class="project-row"><div class="scene-num">${String(i+1).padStart(2,"0")}</div><div><strong>${safe(s.title)}</strong><small>${s.duration}s · ${safe(s.background)}</small></div><button class="small" data-edit-scene="${s.id}">Modifier</button></div>`).join("")||'<div class="empty">Ajoutez votre première scène.</div>'}</div>
 <div class="card"><h2>Démarrage rapide</h2><p>Le studio fonctionne en local : pas d'abonnement ni d'API payante obligatoire.</p><div class="field"><label>Style du prochain projet</label><select id="newStyle"><option value="african">Conte et animation africaine</option><option value="anime">Anime / manga</option></select></div><button class="primary" id="quickNew">Créer un projet</button><p class="tiny" style="margin-top:12px">Astuce : construisez les scènes une par une. Un épisode de 20 minutes peut contenir autant de scènes que nécessaire.</p></div></div>`;
-$("#newProject").onclick=()=>newProjectModal();$("#quickNew").onclick=()=>newProjectModal($("#newStyle").value);$("#openEditor").onclick=$("#continueProject").onclick=()=>navigate("editor");document.querySelectorAll("[data-edit-scene]").forEach(b=>b.onclick=()=>{setScene(b.dataset.editScene);navigate("editor");});}
+$("#newProject").onclick=()=>newProjectModal();$("#openStory").onclick=()=>navigate("story");$("#quickNew").onclick=()=>newProjectModal($("#newStyle").value);$("#openEditor").onclick=$("#continueProject").onclick=()=>navigate("editor");document.querySelectorAll("[data-edit-scene]").forEach(b=>b.onclick=()=>{setScene(b.dataset.editScene);navigate("editor");});}
 const CLOUD_KEY="cds-studio-cloud-workspace-v1";
 function cloudConfig(){try{return JSON.parse(localStorage.getItem(CLOUD_KEY)||"null");}catch{return null;}}
 function saveCloudConfig(value){localStorage.setItem(CLOUD_KEY,JSON.stringify(value));}
