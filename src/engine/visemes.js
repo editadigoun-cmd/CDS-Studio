@@ -5,7 +5,7 @@ const MAP={
  SIL:"rest",SP:"rest"
 };
 export const VISEME_SHAPES={
- rest:{open:1,width:1,teeth:0},closed:{open:.04,width:1,teeth:0},open:{open:1,width:1.05,teeth:0},
+ rest:{open:.04,width:1,teeth:0},closed:{open:.04,width:1,teeth:0},open:{open:1,width:1.05,teeth:0},
  wide:{open:.48,width:1.55,teeth:0},round:{open:.52,width:.62,teeth:0},teeth:{open:.28,width:1.2,teeth:1},tongue:{open:.38,width:1.1,teeth:0}
 };
 export function phonemeToViseme(phoneme){return MAP[String(phoneme||"").toUpperCase()]||"open";}
