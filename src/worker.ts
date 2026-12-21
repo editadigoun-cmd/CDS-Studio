@@ -23,7 +23,9 @@ export default {
     if (url.pathname === "/api/health") {
       try {
         const result = await env.DB.prepare("SELECT 1 AS ok").first<{ok:number}>();
-        return json({ ok: result?.ok === 1, service: "cds-studio-api", environment: env.APP_ENV });
+        const schema = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('render_jobs','render_segments')").all<{name:string}>();
+        const tables = new Set((schema.results ?? []).map(row => row.name));
+        return json({ ok: result?.ok === 1, renderSchemaReady: tables.has("render_jobs") && tables.has("render_segments"), service: "cds-studio-api", environment: env.APP_ENV });
       } catch {
         return json({ ok: false, error: "database_unavailable" }, 503);
       }
@@ -52,25 +54,40 @@ export default {
     if (url.pathname === "/api/renders" && request.method === "POST") {
       const body = await request.json() as { projectId?: string };
       if (!body.projectId) return json({ error: "projectId_required" }, 400);
+      const project = await env.DB.prepare("SELECT id FROM user_projects WHERE id=?").bind(body.projectId).first<{id:string}>();
+      if (!project) return json({ error: "project_not_found" }, 404);
       const id = crypto.randomUUID();
       await env.DB.prepare("INSERT INTO render_jobs (id,project_id,status) VALUES (?,?,'queued')")
         .bind(id, body.projectId).run();
-      await env.RENDER_QUEUE.send({ renderId: id, projectId: body.projectId });
-      return json({ id, status: "queued", note: "A render worker must be deployed to process this job." }, 202);
+      try {
+        await env.RENDER_QUEUE.send({ renderId: id, projectId: body.projectId });
+      } catch {
+        await env.DB.prepare("UPDATE render_jobs SET status='failed', error_message='queue_unavailable', updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
+        return json({ error: "render_queue_unavailable", renderId: id }, 503);
+      }
+      return json({ id, status: "queued" }, 202);
+    }
+
+    const renderMatch = url.pathname.match(/^\/api\/renders\/([a-f0-9-]+)$/i);
+    if (renderMatch && request.method === "GET") {
+      const job = await env.DB.prepare(
+        "SELECT id,project_id,status,progress,segment_total,segment_completed,output_key,error_message,created_at,updated_at FROM render_jobs WHERE id=?"
+      ).bind(renderMatch[1]).first();
+      if (!job) return json({ error: "render_not_found" }, 404);
+      return json({ render: job });
     }
 
     return json({ error: "not_found" }, 404);
   },
 
   async queue(batch: MessageBatch, env: Env): Promise<void> {
-    // Safe placeholder: do not mark jobs complete until a real renderer has
-    // produced and verified the MP4 in R2.
     for (const message of batch.messages) {
       const payload = message.body as { renderId?: string };
-      if (payload.renderId) {
-        await env.DB.prepare("UPDATE render_jobs SET status='waiting_for_renderer', updated_at=CURRENT_TIMESTAMP WHERE id=?")
-          .bind(payload.renderId).run();
-      }
+      if (!payload.renderId) { message.ack(); continue; }
+      // The container renderer is the next integration step. Keep the job in a
+      // truthful preparing state; never mark it complete without a verified MP4.
+      await env.DB.prepare("UPDATE render_jobs SET status='preparing', updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='queued'")
+        .bind(payload.renderId).run();
       message.ack();
     }
   }
