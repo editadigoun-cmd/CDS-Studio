@@ -6,7 +6,7 @@ const stablePart=value=>String(value??"").replace(/[^a-zA-Z0-9_-]/g,"_").slice(0
  * continuity metadata is copied into every segment so workers never have to
  * infer a character's identity or scene setup from a previous segment.
  */
-export function buildRenderPlan(project,{segmentSeconds=30,minSegmentSeconds=10}={}){
+export function buildRenderPlan(project,{segmentSeconds=40,minSegmentSeconds=10}={}){
   const max=clamp(Number(segmentSeconds)||30,10,40);
   const min=clamp(Number(minSegmentSeconds)||10,1,max);
   const scenes=Array.isArray(project?.scenes)?project.scenes:[];
