@@ -39,7 +39,7 @@ Starter Gradio Space for a **short-clip Wan 2.2 TI2V-5B test** on Hugging Face Z
 
 Phase 1: use this Space as a standalone personal studio from Android.
 
-Phase 2: add a clearly labelled **Open Wan 2.2** action in CDS Studio. The action opens the Space; the user signs in to their own Hugging Face account, generates a clip, downloads it, and imports it into their CDS project. This preserves per-user quotas and avoids storing a shared Hugging Face token.
+Phase 2: CDS Studio provides a **Wan 2.2** page that stores the Space URL on the current device and opens it. The user signs in to their own Hugging Face account, generates a clip, and downloads it to the phone. Automatic import of generated MP4 clips into a CDS project is not implemented yet; it must be added separately.
 
 Phase 3: only after testing the Space API and confirming how Hugging Face applies per-user ZeroGPU quotas to authenticated API calls, add an API bridge. Cloudflare D1 stores job metadata and R2 stores finished clips; neither service performs GPU inference.
 
