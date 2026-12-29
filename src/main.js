@@ -11,8 +11,8 @@ import {renderEpisode,downloadBlob} from "./exporter.js";
 const $=s=>document.querySelector(s), app=$("#app");
 let page="home", sceneId=null, playing=false, raf=0, lastTime=0, voiceUrl=null, previewAudio=null, previewAudioUrl=null;
 const state=getState();
-const icons={home:"⌂",projects:"▣",story:"✦",characters:"♙",editor:"◫",voices:"♫",render:"▶"};
-const pageNames={home:"Vue d'ensemble",projects:"Mes projets",story:"Création IA",characters:"Personnages",editor:"Éditeur de scènes",voices:"Studio vocal",render:"Export vidéo"};
+const icons={home:"⌂",projects:"▣",story:"✦",characters:"♙",editor:"◫",voices:"♫",render:"▶",wan:"✧"};
+const pageNames={home:"Vue d'ensemble",projects:"Mes projets",story:"Création IA",characters:"Personnages",editor:"Éditeur de scènes",voices:"Studio vocal",render:"Export vidéo",wan:"Wan 2.2"};
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(msg){const el=$("#toast");el.textContent=msg;el.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display="none",3200);}
 function project(){return activeProject();}
@@ -25,7 +25,7 @@ function renderShell(){app.innerHTML=`
 <div class="sidebar-foot">STUDIO DE CRÉATION<br>Espace personnel sécurisé<br>Vos projets sont synchronisés dans le cloud.</div></aside>
 <main class="workspace"><header class="topbar"><div class="row"><button class="mobile-menu" id="menu">☰</button><span class="crumb">Espace de travail / <strong id="crumb">${pageNames[page]}</strong></span></div><div class="top-actions"><span class="status" id="cloudStatus">● Cloud connecté</span><button class="small ghost" id="logoutBtn">Déconnexion</button><button class="small ghost" id="exportProject">Exporter projet</button><button class="small ghost" id="cloudSync">☁ Sauvegarde cloud</button><button class="small ghost" id="importProject">Importer</button><input id="projectFile" type="file" accept=".json,application/json" hidden></div></header>
 <div class="content">
-<section class="page ${page==="home"?"active":""}" id="page-home"></section><section class="page" id="page-projects"></section><section class="page" id="page-story"></section><section class="page" id="page-characters"></section><section class="page" id="page-editor"></section><section class="page" id="page-voices"></section><section class="page" id="page-render"></section>
+<section class="page ${page==="home"?"active":""}" id="page-home"></section><section class="page" id="page-projects"></section><section class="page" id="page-story"></section><section class="page" id="page-characters"></section><section class="page" id="page-editor"></section><section class="page" id="page-voices"></section><section class="page" id="page-render"></section><section class="page" id="page-wan"></section>
 </div></main></div><div class="toast" id="toast"></div>
 <div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><h2 id="modalTitle">Nouveau projet</h2><button class="ghost small" id="closeModal">✕</button></div><div id="modalBody"></div></div></div>`;
 document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.nav)));
@@ -39,7 +39,7 @@ $("#closeModal").onclick=closeModal;$("#modal").addEventListener("click",e=>{if(
 }
 function openModal(title,html,onSubmit){$("#modalTitle").textContent=title;$("#modalBody").innerHTML=html;$("#modal").classList.add("open");if(onSubmit)$("#modalBody form")?.addEventListener("submit",e=>{e.preventDefault();onSubmit(new FormData(e.currentTarget));});}
 function closeModal(){$("#modal").classList.remove("open");}
-function renderPage(){renderHome();renderProjects();mountStory($("#page-story"),navigate);renderCharacters();renderEditor();renderVoices();renderRender();}
+function renderPage(){renderHome();renderProjects();mountStory($("#page-story"),navigate);renderCharacters();renderEditor();renderVoices();renderRender();renderWan();}
 function renderHome(){const p=project();$("#page-home").innerHTML=`
 <div class="page-head"><div><div class="eyebrow">Votre espace de création</div><h1>Donnez vie à vos histoires.</h1><p>De l'idée au dessin animé : personnages, scènes, voix et export vidéo.</p></div><div class="actions"><button class="primary" id="newProject">＋ Nouveau projet</button><button id="openStory">✦ Créer avec l’IA</button><button id="openEditor">Ouvrir le studio →</button></div></div>
 <div class="grid"><div class="card"><span class="muted tiny">Projets</span><div class="metric">${state.projects.length}</div></div><div class="card"><span class="muted tiny">Personnages</span><div class="metric">${p.characters.length}</div></div><div class="card"><span class="muted tiny">Scènes de ce projet</span><div class="metric">${p.scenes.length}</div></div>
@@ -115,6 +115,47 @@ let generatedBlob=null;$("#voiceScene").onchange=()=>{const x=p.scenes.find(v=>v
 $("#generateVoice").onclick=async()=>{const btn=$("#generateVoice");btn.disabled=true;$("#voiceStatus").textContent="Chargement du modèle et génération…";$("#voiceProgress").style.width="8%";try{generatedBlob=await synthesize($("#voiceText").value,$("#voiceType").value,info=>{const pct=info?.progress?Math.min(90,Math.max(8,info.progress)):25;$("#voiceProgress").style.width=pct+"%";});const url=URL.createObjectURL(generatedBlob);$("#voiceAudio").src=url;$("#voiceProgress").style.width="100%";$("#voiceStatus").textContent="Voix générée. Écoute-la puis associe-la à la scène.";toast("Narration générée.");}catch(e){$("#voiceStatus").textContent="Génération impossible : "+e.message;toast(e.message);}finally{btn.disabled=false;}};
 $("#saveVoice").onclick=async()=>{if(!generatedBlob){toast("Génère d'abord une piste vocale.");return;}const id=$("#voiceScene").value;const x=p.scenes.find(v=>v.id===id);if(!x)return;const assetId=crypto.randomUUID();await putAsset(assetId,generatedBlob);x.audioId=assetId;x.dialogue=$("#voiceText").value;x.voice=$("#voiceType").value;save();toast("Piste vocale associée à la scène.");};
 $("#downloadVoice").onclick=()=>{if(generatedBlob)downloadBlob(generatedBlob,"cds-narration.wav");else toast("Aucune piste à télécharger.");};}
+const WAN_SPACE_KEY="cds-studio-wan22-space-url";
+function renderWan(){
+  const saved=localStorage.getItem(WAN_SPACE_KEY)||"";
+  $("#page-wan").innerHTML=`
+  <div class="page-head"><div><div class="eyebrow">Moteur vidéo open source</div><h1>Wan 2.2 dans le cloud</h1><p>Utilise ton compte Hugging Face gratuit depuis Android, sans installer de modèle sur ton téléphone.</p></div></div>
+  <div class="two">
+    <div class="card">
+      <h2>Connecter ton studio Wan 2.2</h2>
+      <p>Après avoir créé ton Space ZeroGPU, colle ici son adresse publique. Elle sera mémorisée uniquement sur cet appareil.</p>
+      <div class="field"><label>Adresse de ton Space Hugging Face</label><input id="wanSpaceUrl" type="url" placeholder="https://huggingface.co/spaces/ton-compte/ton-space" value="${safe(saved)}"></div>
+      <div class="actions"><button class="primary" id="saveWanSpace">Enregistrer l'adresse</button><button id="openWanSpace">Ouvrir Wan 2.2 ↗</button></div>
+      <p class="tiny muted" style="margin-top:12px">Ne colle jamais de jeton Hugging Face ici. Seule l'adresse publique du Space est enregistrée.</p>
+    </div>
+    <div class="card">
+      <h2>Installer le moteur gratuit</h2>
+      <div class="project-row"><div class="cover">🤗</div><div><strong>Hugging Face ZeroGPU</strong><small>GPU partagé gratuit, sous quota et selon disponibilité.</small></div><span class="tag">Gratuit limité</span></div>
+      <p>La version de départ utilise Wan 2.2 TI2V-5B pour tester de courts clips. Elle n'offre pas encore de génération illimitée ni de longues vidéos.</p>
+      <div class="actions" style="margin-top:14px"><a class="primary" style="display:inline-flex;align-items:center;text-decoration:none;border-radius:10px;padding:10px 13px;color:#082019;font-weight:800" href="https://huggingface.co/new-space" target="_blank" rel="noopener noreferrer">Créer mon Space gratuit ↗</a><a href="https://github.com/editadigoun-cmd/CDS-Studio/tree/main/integrations/wan22-zerogpu" target="_blank" rel="noopener noreferrer">Fichiers Wan 2.2 ↗</a></div>
+    </div>
+    <div class="card wide">
+      <h2>Comment l'activer depuis ton téléphone</h2>
+      <div class="project-row"><div class="scene-num">1</div><div><strong>Créer un compte Hugging Face gratuit</strong><small>Il doit avoir une adresse e-mail vérifiée et être éligible à l'hébergement ZeroGPU gratuit.</small></div></div>
+      <div class="project-row"><div class="scene-num">2</div><div><strong>Créer un Space Gradio avec ZeroGPU</strong><small>Dans les paramètres du Space, sélectionne le matériel ZeroGPU.</small></div></div>
+      <div class="project-row"><div class="scene-num">3</div><div><strong>Ajouter les trois fichiers du moteur</strong><small>Copie app.py, requirements.txt et README.md depuis le dossier GitHub indiqué ci-dessus vers la racine du Space.</small></div></div>
+      <div class="project-row"><div class="scene-num">4</div><div><strong>Revenir ici et enregistrer son adresse</strong><small>Tu pourras ensuite ouvrir Wan 2.2 directement depuis CDS Studio.</small></div></div>
+      <div class="notice" style="margin-top:14px">Le quota gratuit publié par Hugging Face est de 5 minutes de GPU par période de 24 heures pour un compte gratuit. Les files d'attente, la vitesse et la réussite des clips ne sont pas garanties. Chaque utilisateur CDS devra utiliser son propre compte Hugging Face pour conserver son quota individuel.</div>
+    </div>
+  </div>`;
+  $("#saveWanSpace").onclick=()=>{
+    const value=$("#wanSpaceUrl").value.trim();
+    if(!value){localStorage.removeItem(WAN_SPACE_KEY);toast("Adresse Wan supprimée.");return;}
+    let parsed;try{parsed=new URL(value);}catch{toast("Adresse invalide.");return;}
+    if(parsed.protocol!=="https:"||!(parsed.hostname==="huggingface.co"||parsed.hostname.endsWith(".hf.space"))){toast("Utilise une adresse HTTPS Hugging Face ou hf.space.");return;}
+    localStorage.setItem(WAN_SPACE_KEY,parsed.href);$("#wanSpaceUrl").value=parsed.href;toast("Adresse du Space enregistrée sur cet appareil.");
+  };
+  $("#openWanSpace").onclick=()=>{
+    const value=localStorage.getItem(WAN_SPACE_KEY);
+    if(!value){toast("Enregistre d'abord l'adresse de ton Space.");return;}
+    window.open(value,"_blank","noopener,noreferrer");
+  };
+}
 function renderRender(){const p=project(),total=p.scenes.reduce((n,s)=>n+(+s.duration||0),0);$("#page-render").innerHTML=`<div class="page-head"><div><div class="eyebrow">Livraison</div><h1>Exporter l'épisode</h1><p>Assemblez toutes les scènes et leurs pistes audio dans une vraie vidéo.</p></div></div><div class="two"><div class="card"><h2>Paramètres de rendu</h2><div class="field"><label>Projet</label><input value="${safe(p.title)}" disabled></div><div class="field"><label>Durée totale estimée</label><input value="${fmt(total)} · ${p.scenes.length} scène(s)" disabled></div><div class="field"><label>Format de sortie</label><select id="renderFormat"><option value="webm">WebM — recommandé, rapide</option><option value="mp4">MP4 — conversion locale (plus lente)</option></select></div><div class="field"><label>Images par seconde</label><select id="renderFps"><option value="24">24 FPS — cinéma</option><option value="30">30 FPS — fluide</option></select></div><button class="primary" id="startRender" ${p.scenes.length?"":"disabled"}>▶ Lancer le rendu vidéo</button><div class="progress" style="margin-top:16px"><span id="renderProgress"></span></div><p id="renderStatus" class="tiny">Le rendu se fait dans ce navigateur. Garde cet onglet ouvert jusqu'à la fin.</p><a id="renderDownload" hidden download> Télécharger la vidéo finale</a></div><div class="card"><h2>Vérification avant export</h2><div class="project-row"><div class="cover">🎬</div><div><strong>${safe(p.title)}</strong><small>Projet sélectionné</small></div><span class="tag">Prêt</span></div><div class="project-row"><div class="cover">▤</div><div><strong>${p.scenes.length} scènes</strong><small>${fmt(total)} de durée totale</small></div></div><div class="project-row"><div class="cover">♫</div><div><strong>${p.scenes.filter(s=>s.audioId).length} pistes audio</strong><small>Les pistes associées seront mixées au rendu.</small></div></div><div class="notice" style="margin-top:14px">Les vidéos longues de plus de 20 minutes sont possibles, mais le rendu sollicite fortement la mémoire et la batterie. Pour les gros épisodes, travaille scène par scène, ferme les autres applications et utilise un ordinateur si possible. L'export MP4 utilise FFmpeg WebAssembly et télécharge son moteur au premier usage.</div></div></div>`;
 $("#startRender").onclick=async()=>{const btn=$("#startRender");btn.disabled=true;$("#renderDownload").hidden=true;$("#renderProgress").style.width="0%";$("#renderStatus").textContent="Préparation du rendu…";try{const blob=await renderEpisode(p,{format:$("#renderFormat").value,fps:+$("#renderFps").value,onProgress:info=>{$("#renderProgress").style.width=info.percent+"%";$("#renderStatus").textContent=info.label||("Rendu scène "+info.scene+"/"+info.totalScenes+" · "+info.percent+"%");}});const ext=blob.type.includes("mp4")?"mp4":"webm";const url=URL.createObjectURL(blob);const a=$("#renderDownload");a.href=url;a.download=(p.title||"cds-episode").replace(/[^a-z0-9-_]/gi,"-")+"."+ext;a.hidden=false;a.textContent="⬇ Télécharger la vidéo "+ext.toUpperCase();a.click();$("#renderStatus").textContent="Rendu terminé. Le fichier vidéo a été préparé sur cet appareil.";$("#renderProgress").style.width="100%";toast("Vidéo exportée.");}catch(e){$("#renderStatus").textContent="Échec du rendu : "+e.message;toast(e.message);}finally{btn.disabled=false;}};
 }
