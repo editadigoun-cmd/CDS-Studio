@@ -55,6 +55,18 @@ La synchronisation de compte multi-appareils et une bibliothèque cloud partagé
 - Le rendu MP4 dépend de la mémoire disponible et peut être lent sur un téléphone.
 - L'éditeur n'est pas encore un outil collaboratif et ne synchronise pas automatiquement les projets entre appareils.
 
+## Wan 2.2 sans GPU personnel
+
+Une première intégration expérimentale est disponible dans `integrations/wan22-zerogpu/` :
+
+- Space Gradio basé sur Wan 2.2 TI2V-5B et Hugging Face ZeroGPU.
+- Page **Wan 2.2** ajoutée dans l'interface CDS Studio : elle permet d'enregistrer l'adresse du Space et de l'ouvrir depuis Android.
+- Aucun GPU payant n'est provisionné par CDS Studio.
+- Chaque utilisateur doit utiliser son propre compte Hugging Face gratuit et reste soumis à son quota ZeroGPU.
+- La génération depuis l'interface CDS est un lien vers le Space dans cette première phase. Le transfert automatique du MP4 vers un projet CDS et l'appel API multi-utilisateur restent à valider avant activation.
+
+Voir `integrations/wan22-zerogpu/README.md` pour le déploiement du Space depuis un téléphone.
+
 ## Vérification
 
 Le workflow GitHub Actions `CDS Studio CI` lance le build Vite et le contrôle TypeScript sur chaque push vers `main`.
